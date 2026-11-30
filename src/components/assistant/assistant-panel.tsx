@@ -98,6 +98,17 @@ function stable(text: string): string {
 }
 
 /**
+ * A link's address as it may appear in `href`, or null: only a relative path, an anchor, http(s) or mailto. The assistant's answer
+ * can be steered by what it read, so `javascript:` and other schemes are refused, and quotes are escaped so the address cannot leave
+ * its attribute (the modern web guidance's "sanitize untrusted HTML").
+ */
+function safeHref(raw: string): string | null {
+  const url = raw.trim();
+  const allowed = /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(url);
+  return allowed ? url.replace(/"/g, "&quot;").replace(/'/g, "&#39;") : null;
+}
+
+/**
  * Inline formatting for one line: bold, code, links, bare URLs.
  *
  * Kept separate from the block pass because the two cannot be done in one sweep. The old version
@@ -110,6 +121,8 @@ function inline(text: string): string {
     text
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
       .replace(
         /`([^`]+)`/g,
@@ -117,7 +130,15 @@ function inline(text: string): string {
       )
       .replace(
         /\[([^\]]+)\]\(([^)]+)\)/g,
-        '<a href="$2" class="text-primary underline underline-offset-2">$1</a>',
+        (_m, label: string, href: string) => {
+          // The text was already escaped above; turn the escaped quotes back before judging the address.
+          const safe = safeHref(
+            href.replace(/&quot;/g, '"').replace(/&amp;/g, "&"),
+          );
+          return safe
+            ? `<a href="${safe}" class="text-primary underline underline-offset-2">${label}</a>`
+            : label;
+        },
       )
       /*
        * Bare URLs become links. The chunks carry their targets as `label (https://...)`, which is
