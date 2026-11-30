@@ -15,6 +15,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { SIGNUP_URL } from "@/lib/constants";
+import { APP_PATHS } from "@/lib/site";
 import type {
   Finding,
   RequirementResult,
@@ -238,6 +239,8 @@ export function Result({
   const href = (path: string) => path.replace(/^\/en(?=\/|$)/, `/${locale}`);
   const signup = (plan: string) =>
     `${SIGNUP_URL}${SIGNUP_URL.includes("?") ? "&" : "?"}plan=${plan}`;
+  // ODIN-457: a free account, then the full report of this very test in the portal.
+  const fullReport = `${SIGNUP_URL}${SIGNUP_URL.includes("?") ? "&" : "?"}redirect=${encodeURIComponent(`${APP_PATHS.report}?id=${id}`)}`;
   const fixesOf = (name?: string) =>
     teaser.byProduct.find((p) => p.product === name);
   const productFor = (name?: string) =>
@@ -587,10 +590,7 @@ export function Result({
                     {t("unlockLede")}
                   </p>
                 </div>
-                <a
-                  href={`/${locale}/contact?ref=${id}`}
-                  className="btn-primary max-md:w-full"
-                >
+                <a href={fullReport} className="btn-primary max-md:w-full">
                   {t("unlock")}
                 </a>
               </div>
