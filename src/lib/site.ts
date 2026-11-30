@@ -80,7 +80,9 @@ export const COMPANY_NAME = (() => {
   const value = (process.env.NEXT_PUBLIC_COMPANY_NAME ?? "").trim();
   if (value) return value;
   if (process.env.NODE_ENV === "production") {
-    throw new Error("NEXT_PUBLIC_COMPANY_NAME is not set. It is the company's legal name.");
+    throw new Error(
+      "NEXT_PUBLIC_COMPANY_NAME is not set. It is the company's legal name.",
+    );
   }
   return "the company (set NEXT_PUBLIC_COMPANY_NAME)";
 })();
@@ -91,6 +93,8 @@ export const APP_PATHS = {
   signIn: process.env.NEXT_PUBLIC_APP_SIGNIN_PATH || "/sign-in",
   signUp: process.env.NEXT_PUBLIC_APP_SIGNUP_PATH || "/sign-in?mode=create",
   apiKey: process.env.NEXT_PUBLIC_APP_API_KEY_PATH || "/settings/api",
+  // The full report of a homepage test, in the merchant portal (ODIN-457): `?id=` names the test.
+  report: process.env.NEXT_PUBLIC_APP_REPORT_PATH || "/catalog/test",
 } as const;
 
 /** The API's version prefix, on its own so a page can show the URL's parts separately. */
