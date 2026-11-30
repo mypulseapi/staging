@@ -1,4 +1,9 @@
-import { buildGraph, crumbsFor, type Crumb, type GraphNode } from "@/lib/schema";
+import {
+  buildGraph,
+  crumbsFor,
+  type Crumb,
+  type GraphNode,
+} from "@/lib/schema";
 
 /**
  * The page's single JSON-LD block.
@@ -37,7 +42,10 @@ export function PageSchema({
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(graph) }}
+      // `<` escaped so no value can close the script element early.
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(graph).replace(/</g, "\\u003c"),
+      }}
     />
   );
 }
