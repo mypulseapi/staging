@@ -1,23 +1,25 @@
-# Build the Next.js site once and publish the static export: to Vercel (pulse-peacock) and, until the
-# DNS cutover, to GitHub Pages as well.
+# CI on every pull request, CD on a push to main: the shared workflow mypulseapi/rainbow-cicd-platform
+# reusable-static-site.yml, whose jobs are its small composite actions (README there).
 #
-# The build and the Vercel upload are the shared workflow mypulseapi/rainbow-cicd-platform
-# reusable-deploy-static-site.yml (RAINBOW-318). It writes the routing too: /app is rewritten to the
-# merchant portal's own Vercel deployment (Next.js Multi-Zones), which Pages cannot do.
+#   pull request:   Release source | Checks (lint, type-check) | Build      -> required checks
+#   push to main:   Checks + Build -> Deploy to Vercel (pulse-peacock) | Deploy to Pages
 #
-# Every public origin is read from the environment at BUILD time (NEXT_PUBLIC_* values are inlined
-# into the HTML; there is no runtime to read them later). They are repository variables rather than
-# literals here, so changing a domain is a settings change and not a commit. A missing one fails the
-# build on purpose -- see src/lib/site.ts.
+# Work happens on GitHub: a branch, a pull request into develop, then the release pull request from
+# develop into main. Only develop may merge into main (Release source).
 #
-# Repository settings: secrets VERCEL_TOKEN, VERCEL_ORG_ID; variables VERCEL_PROJECT_ID (pulse-peacock)
-# and VERCEL_APP_ORIGIN (the portal's *.vercel.app host, never app.thepulseapi.com). After the cutover,
-# drop the pages job and pages-domain.
-name: Deploy the site
+# Every public origin is read at BUILD time (NEXT_PUBLIC_* are inlined into the HTML). They are
+# repository variables, so changing a domain is a settings change and not a commit; a missing one
+# fails the build on purpose (src/lib/site.ts). Repository settings: secrets VERCEL_TOKEN,
+# VERCEL_ORG_ID; variables VERCEL_PROJECT_ID (pulse-peacock) and VERCEL_APP_ORIGIN (the portal's
+# *.vercel.app host, never app.thepulseapi.com). After the DNS cutover, drop pages-domain.
+name: CI/CD
 
 on:
+  pull_request:
+    # `edited`: retargeting a pull request at main re-runs Release source.
+    types: [opened, synchronize, reopened, edited]
   push:
-    branches: ["main"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -25,20 +27,14 @@ permissions:
   pages: write
   id-token: write
 
-# Never cancel a running production deploy; queue behind it.
-concurrency:
-  group: "site"
-  cancel-in-progress: false
-
 jobs:
-  build-and-deploy:
-    uses: mypulseapi/rainbow-cicd-platform/.github/workflows/reusable-deploy-static-site.yml@v6
+  site:
+    uses: mypulseapi/rainbow-cicd-platform/.github/workflows/reusable-static-site.yml@v7
     with:
       site: peacock
+      deploy: ${{ github.event_name != 'pull_request' }}
       vercel-project-id: ${{ vars.VERCEL_PROJECT_ID }}
       app-origin: ${{ vars.VERCEL_APP_ORIGIN }}
-      # Until the cutover the same build also goes to Pages (job below). PAGES_CUSTOM_DOMAIN, else the
-      # host of NEXT_PUBLIC_SITE_URL.
       pages-domain: ${{ vars.PAGES_CUSTOM_DOMAIN || 'thepulseapi.com' }}
       build-env: |
         NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL || 'https://thepulseapi.com' }}
@@ -72,16 +68,3 @@ jobs:
     secrets:
       vercel-token: ${{ secrets.VERCEL_TOKEN }}
       vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-
-  # Pages, from the artifact the build uploaded, until the DNS cutover. A job of its own: deploy-pages
-  # lists the run's artifacts, and one uploaded in the same job may not be listed yet (2026-11-25).
-  pages:
-    needs: build-and-deploy
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/configure-pages@v5
-      - id: deployment
-        uses: actions/deploy-pages@v4
