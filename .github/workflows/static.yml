@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   build-and-deploy:
-    uses: mypulseapi/rainbow-cicd-platform/.github/workflows/reusable-deploy-static-site.yml@v5
+    uses: mypulseapi/rainbow-cicd-platform/.github/workflows/reusable-deploy-static-site.yml@v6
     with:
       site: peacock
       vercel-project-id: ${{ vars.VERCEL_PROJECT_ID }}
